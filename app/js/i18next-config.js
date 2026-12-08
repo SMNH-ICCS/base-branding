@@ -8,13 +8,8 @@ import Url from 'domurl';
 import Cookies from 'js-cookie';
 
 
-// We use this backend as remote because subdomains.l-a.site should request to l-a.site domain
 const backOpts = {
-  // Something like: https://vtatlasoflife.org/basic-brand-2020//locales/es/common
-  // More options: https://github.com/i18next/i18next-http-backend
-  loadPath: '$_LOCALES_URL/locales/{{lng}}/{{ns}}', // in the original .json
-
-  // allow cross domain requests
+  loadPath: `${import.meta.env.BASE_URL}locales/{{lng}}/{{ns}}`,
   crossDomain: true,
 };
 
@@ -43,7 +38,7 @@ const i18nOpts = {
       return value;
     }
   },
-  whitelist: settings.enabledLangs,
+  supportedLngs: settings.enabledLangs,
   load: 'languageOnly', // 'es' o 'en', previously: 'all', // es-ES -> es, en-US -> en
   debug: true,
   ns: 'common',
@@ -94,16 +89,43 @@ i18nOpts.missingKeyHandler = function miss(lng, ns, key, defaultValue) {
   console.log(`"${key}": "${defaultValue}"`);
 };
 
+const logoPaths = {
+  en: {
+    museum: '2024/10/SMNH_ENG.svg',
+    iccs: '2024/10/iccs_eng-2.svg',
+  },
+  he: {
+    museum: '2024/04/NM_LOGO_MASTER.svg',
+    iccs: '2024/04/ICSC_LOGO_HEB_VECTOR.svg',
+  },
+};
+
+function updateLogos(language) {
+  const paths = logoPaths[language];
+  if (!paths) return;
+
+  for (const [id, path] of [
+    ['smnh-logo', paths.museum],
+    ['footer-smnh-logo', paths.museum],
+    ['iccs-logo', paths.iccs],
+  ]) {
+    const logo = document.getElementById(id);
+    if (logo) logo.src = `${settings.mainLAUrl}/wp-content/uploads/${path}`;
+  }
+}
+
 i18n.on('languageChanged', function (lng) {
   if (i18n.services.languageDetector) {
     console.log(`On lang changed ${lng}`);
     // Store in the cookie the selection
     i18n.services.languageDetector.cacheUserLanguage(lng);
   }
+  document.documentElement.lang = lng;
+  jQuery(() => updateLogos(lng));
 });
 
-(function($) {
-i18n.use(backend)
+(function ($) {
+  i18n.use(backend)
     .use(lngDetector)
     .use(cache)
     .init(i18nOpts, (err) => {
@@ -113,35 +135,27 @@ i18n.use(backend)
         return;
       }
       console.log(`Language initialized: ${i18n.language}`);
-      jqueryI18next.init(i18n, $, { i18nName: 'i18next' } );
+      jqueryI18next.init(i18n, $, { i18nName: 'i18next' });
       console.log('jquery i18next initialized');
-      $('body').localize();
+      $(() => {
+        $('body').localize();
 
-      $('.locale-link').on('click', function(e) {
-        e.preventDefault();
-        const lang = $(this).data('locale');
-        console.log(`Lang clicked ${lang}`);
+        $('.locale-link').on('click', function (e) {
+          e.preventDefault();
+          const lang = $(this).data('locale');
+          i18n.changeLanguage(lang);
+          currentUrl.query.lang = lang;
+          document.location.search = currentUrl.query;
+        });
+        $('#dropdown-lang .dropdown-toggle').html(i18n.language + ' <span class="caret"></span>');
 
-        i18n.changeLanguage(lang);
-
-        // Change ?lang param and reload
-        currentUrl.query.lang = lang;
-        document.location.search = currentUrl.query;
+        if (typeof Cookies.get(laSessionCookie) === 'undefined' && typeof currentUrl.query.lang === 'undefined') {
+          // Reload once to set the locale for the 30-minute Grails session.
+          Cookies.set(laSessionCookie, '/', { expires: 1 / 48 });
+          currentUrl.query.lang = i18n.language;
+          document.location.search = currentUrl.query;
+        }
       });
-      // used in clean theme
-      if( $('#dropdown-lang').length ) {
-        $('#dropdown-lang').find('.dropdown-toggle').html(i18n.language + ' <span class="caret"></span>');
-      }
-
-      if (typeof Cookies.get(laSessionCookie) === 'undefined' && typeof currentUrl.query.lang === 'undefined') {
-        // Workaround to set grails locale
-        // This will use to do a unique lang redirect (to force grails to set the lang for the session)
-        var in30Minutes = 1/48;
-        // grails default session lifetime is 30min
-        Cookies.set(laSessionCookie, '/', { expires: in30Minutes });
-        currentUrl.query.lang = i18n.language;
-        document.location.search = currentUrl.query;
-      }
 
       // cookies eu consent
       /* const cookiesOpt = {
@@ -159,5 +173,5 @@ i18n.use(backend)
        */
       // CookieConsent.init(cookiesOpt);
     });
-    window.i18next = i18n;
+  window.i18next = i18n;
 }(jQuery));

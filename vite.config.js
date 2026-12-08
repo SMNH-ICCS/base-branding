@@ -4,17 +4,17 @@ import path from 'path';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import multiReplacePlugin from './vite-plugin-multi-replace';
 import settings from './app/js/settings.js';
-import jscc from 'rollup-plugin-jscc';
 import eslintPlugin from 'vite-plugin-eslint';
-import { VitePluginRadar } from 'vite-plugin-radar';
 import glob from 'fast-glob';
+import { brandingBaseUrl } from './vite.runtime.config.js';
 
 const theme = settings.theme;
 const cleanBased = [
   'flatly', 'superhero', 'yeti', 'cosmo', 'darkly', 'paper', 'sandstone', 'simplex', 'slate'
 ].includes(theme);
 const themeAssets = cleanBased || theme === 'clean' ? 'clean' : theme;
-const baseUrl = process.env.BASE_BRANDING_URL.replace(/\/+$|^\/+/, '');
+const isDevelopment = process.env.NODE_ENV === 'development';
+const baseUrl = brandingBaseUrl(isDevelopment);
 
 const toReplace = [
   /index\.html$/, /errorPage\.html$/, /testPage\.html$/, /testSmall\.html$/
@@ -66,7 +66,7 @@ const rulesBase = [
 const replacements = Object.fromEntries(
   Object.entries(fragmentFiles).map(([k, f]) => {
     let raw = fs.readFileSync(f, 'utf8');
-    raw = prefixStaticUrls(raw, baseUrl);
+    raw = prepareFragment(raw);
     raw = applyRulesToText(raw, f);
     return [k, raw];
   })
@@ -83,6 +83,13 @@ function prefixStaticUrls(html, baseUrl) {
   return html.replace(/(href|src)=["'](css|js|fonts|images)\/(.*?)["']/g, (_, attr, folder, rest) => {
     return `${attr}="${baseUrl}/${folder}/${rest}"`;
   });
+}
+
+function prepareFragment(html) {
+  const runtimeTag = isDevelopment
+    ? '<script type="module" src="/app/js/init.js"></script>'
+    : `<script src="${baseUrl}/js/iccs.js"></script>`;
+  return prefixStaticUrls(html, baseUrl).replace('ICCS_RUNTIME_TAG', runtimeTag);
 }
 
 function virtualGlobalCss() {
@@ -131,7 +138,7 @@ function hotReloadFragments() {
       for (const [key, fragPath] of Object.entries(fragmentFiles)) {
         if (path.resolve(fragPath) === abs) {
           let raw = fs.readFileSync(abs, 'utf8');
-          raw = prefixStaticUrls(raw, baseUrl);
+          raw = prepareFragment(raw);
           raw = applyRulesToText(raw, abs);
           replacements[key] = raw;
         }
@@ -146,7 +153,9 @@ const copyCommands = [
   { src: 'commonui-bs3-2019/build/css/*', dest: 'css' },
   { src: 'commonui-bs3-2019/build/fonts/*', dest: 'fonts' },
   { src: 'app/assets/fonts/*', dest: 'fonts' },
-  { src: 'app/assets/*', dest: '' },
+  { src: 'app/assets/*.*', dest: '' },
+  { src: 'app/assets/iccs-css/*', dest: 'css' },
+  { src: 'app/assets/iccs-bricks/*', dest: 'js/iccs-bricks' },
   { src: `app/themes/${themeAssets}`, dest: 'app/themes/' },
   { src: 'app/assets/images/*', dest: 'images' },
   { src: 'app/assets/locales/*', dest: 'locales' }
@@ -169,14 +178,11 @@ export default defineConfig({
     hotReloadFragments(),
     viteStaticCopy({ targets: copyCommands }),
     injectThemeCssLinks(themeAssets),
-    jscc({ values: { _LOCALES_URL: baseUrl, _DEBUG: 1 } }),
-    VitePluginRadar({ analytics: { id: settings.analytics.googleId } }),
   ],
   build: {
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html'),
-        init: path.resolve(__dirname, 'app/js/init.js'),
         errorPage: path.resolve(__dirname, 'errorPage.html'),
         testPage: path.resolve(__dirname, 'testPage.html'),
         testSmall: path.resolve(__dirname, 'testSmall.html'),
