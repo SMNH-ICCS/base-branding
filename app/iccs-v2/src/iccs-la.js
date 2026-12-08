@@ -6,6 +6,7 @@
  *    The language is ?lang=, else the `i18next` cookie the Atlas pages share, else Hebrew.
  * 2. Language links keep the current Atlas page and only change ?lang=.
  * 3. Sign-in: Grails replaces ::loginStatus:: with signedIn / signedOut (see iccs-la.css).
+ * 4. Accessibility: loads the website's UserWay widget (not on the sign-in host, where people type passwords).
  */
 (function () {
   'use strict';
@@ -54,4 +55,13 @@
 
   window.ICCSLA = { lang: lang, swap: swap };
   swap('header');
+
+  if (/^auth\./.test(location.hostname)) {
+    document.documentElement.classList.add('iccs-la-no-userway');
+  } else if (!window.UserWay && !document.querySelector('script[src*="cdn.userway.org/widget.js"]')) {
+    var uw = document.createElement('script');
+    uw.setAttribute('data-account', 'QibXRtwYoY'); // public widget id, the same one the website uses
+    uw.src = 'https://cdn.userway.org/widget.js';
+    document.body.appendChild(uw);
+  }
 })();
