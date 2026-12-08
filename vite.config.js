@@ -26,21 +26,19 @@ const toReplaceOthers = [
 
 const r = (files, find, replace) => ({ files, match: { find, replace } });
 
+// ICCS header/footer: 'v2' = the WordPress v2 header/footer captured by scripts/iccs-banner (app/iccs-v2),
+// anything else = the 2024 fragments of the theme (app/themes/<theme>/assets).
+const iccsV2 = settings.iccsBanner === 'v2';
+const fragmentDir = iccsV2 ? 'app/iccs-v2' : `app/themes/${themeAssets}/assets`;
+
 const fragmentFiles = {
   INDEX_BODY: `app/themes/${themeAssets}/assets/indexBody.html`,
   TEST_BODY: `app/themes/${themeAssets}/assets/testBody.html`,
   HEADLOCAL_HERE: `app/themes/${themeAssets}/assets/headLocal.html`,
-  HEAD_HERE: `app/themes/${themeAssets}/assets/head.html`,
-  BANNER_HERE: `app/themes/${themeAssets}/assets/banner.html`,
-  FOOTER_HERE: `app/themes/${themeAssets}/assets/footer.html`
+  HEAD_HERE: `${fragmentDir}/head.html`,
+  BANNER_HERE: `${fragmentDir}/banner.html`,
+  FOOTER_HERE: `${fragmentDir}/footer.html`
 };
-
-function applyRulesToText(text) {
-  return rulesBase.reduce((acc, rule) => {
-    const { find, replace } = rule.match;
-    return acc.replace(new RegExp(find, 'g'), replace);
-  }, text);
-}
 
 const rulesBase = [
   r(toReplace, '::containerClass::', 'container'),
@@ -65,18 +63,17 @@ const rulesBase = [
 
 const replacements = Object.fromEntries(
   Object.entries(fragmentFiles).map(([k, f]) => {
-    let raw = fs.readFileSync(f, 'utf8');
-    raw = prepareFragment(raw);
-    raw = applyRulesToText(raw, f);
-    return [k, raw];
+    // Tokens are replaced after the fragment is inserted (see `rules`), each only in the files its rule lists,
+    // so banner.html/footer.html keep ::loginURL::, ::loginStatus:: etc. for Grails to fill in.
+    return [k, prepareFragment(fs.readFileSync(f, 'utf8'))];
   })
 );
 
 const rules = [
-  ...rulesBase,
   ...Object.entries(fragmentFiles).map(([key]) =>
-    r(toReplace, key, replacements[key])
-  )
+    r([/\.html$/], key, replacements[key])
+  ),
+  ...rulesBase
 ];
 
 function prefixStaticUrls(html, baseUrl) {
@@ -89,7 +86,9 @@ function prepareFragment(html) {
   const runtimeTag = isDevelopment
     ? '<script type="module" src="/app/js/init.js"></script>'
     : `<script src="${baseUrl}/js/iccs.js"></script>`;
-  return prefixStaticUrls(html, baseUrl).replace('ICCS_RUNTIME_TAG', runtimeTag);
+  return prefixStaticUrls(html, baseUrl)
+    .replace(/(["'\s,])iccs-v2\//g, `$1${baseUrl}/iccs-v2/`)
+    .replace('ICCS_RUNTIME_TAG', runtimeTag);
 }
 
 function virtualGlobalCss() {
@@ -137,10 +136,7 @@ function hotReloadFragments() {
       if (!watched.has(abs)) return;
       for (const [key, fragPath] of Object.entries(fragmentFiles)) {
         if (path.resolve(fragPath) === abs) {
-          let raw = fs.readFileSync(abs, 'utf8');
-          raw = prepareFragment(raw);
-          raw = applyRulesToText(raw, abs);
-          replacements[key] = raw;
+          replacements[key] = prepareFragment(fs.readFileSync(abs, 'utf8'));
         }
       }
       server.ws.send({ type: 'full-reload' });
@@ -160,7 +156,11 @@ const copyCommands = [
   { src: 'app/assets/iccs-bricks/*', dest: 'js/iccs-bricks' },
   { src: `app/themes/${themeAssets}`, dest: 'app/themes/' },
   { src: 'app/assets/images/*', dest: 'images' },
-  { src: 'app/assets/locales/*', dest: 'locales' }
+  { src: 'app/assets/locales/*', dest: 'locales' },
+  // ICCS header/footer v2: generated files and the hand-written Atlas glue
+  { src: 'app/iccs-v2/static/*', dest: 'iccs-v2' },
+  { src: 'app/iccs-v2/content/*', dest: 'iccs-v2' },
+  { src: 'app/iccs-v2/src/*', dest: 'iccs-v2' }
 ];
 
 if (theme === 'material') {

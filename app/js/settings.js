@@ -6,6 +6,7 @@ export default {
   mainLAUrl: 'https://citizen-science.smnh.tau.ac.il',
   baseFooterUrl: 'https://branding.citizen-science.smnh.tau.ac.il/brand-2023',
   theme: 'clean',
+  iccsBanner: 'v2', // ICCS header/footer: 'v2' (app/iccs-v2, see scripts/iccs-banner) or 'v1' (2024 theme fragments)
   services: {
     collectory: { url: 'https://collections.citizen-science.smnh.tau.ac.il', title: 'Collections' },
     biocache: { url: 'https://records.citizen-science.smnh.tau.ac.il', title: 'Occurrence records' },
