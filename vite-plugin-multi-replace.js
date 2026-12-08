@@ -16,10 +16,14 @@ export default function multiReplacePlugin(rules) {
       return out === code ? null : { code: out, map: null };
     },
 
-    // En HTML aplicamos **todas** las reglas sin mirar el nombre de archivo
-    transformIndexHtml(html) {
+    // HTML: each rule only in the files it lists (banner/footer keep the Grails ::tokens::)
+    transformIndexHtml(html, ctx) {
+      const file = (ctx && ctx.filename) || '';
       return rules.reduce(
-        (acc, { match }) => acc.replace(new RegExp(match.find, 'g'), match.replace),
+        (acc, { files, match }) =>
+          !files || files.some(re => re.test(file))
+            ? acc.replace(new RegExp(match.find, 'g'), match.replace)
+            : acc,
         html
       );
     }
