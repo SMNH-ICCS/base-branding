@@ -150,7 +150,9 @@ function hotReloadFragments() {
 
 const copyCommands = [
   { src: 'commonui-bs3-2019/build/js/*', dest: 'js' },
-  { src: 'commonui-bs3-2019/build/css/*', dest: 'css' },
+  // ALA css, except ala-styles(.min).css: ICCS keeps the live copies (ala-styles.css was edited on the server on 2026-11-09)
+  { src: ['commonui-bs3-2019/build/css/*', '!commonui-bs3-2019/build/css/ala-styles.css', '!commonui-bs3-2019/build/css/ala-styles.min.css'], dest: 'css' },
+  { src: 'app/assets/iccs-overrides/*', dest: 'css' },
   { src: 'commonui-bs3-2019/build/fonts/*', dest: 'fonts' },
   { src: 'app/assets/fonts/*', dest: 'fonts' },
   { src: 'app/assets/*.*', dest: '' },
