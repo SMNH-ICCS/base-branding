@@ -5,11 +5,15 @@ html { font-size: 62.5%; }
 
 /* Sign-in. Grails replaces ::loginStatus:: with signedIn or signedOut. Without it (static pages) only "sign in" shows. */
 .iccs-la .iccs-la-auth { display: contents; }
-.iccs-la .iccs-la-auth .iccs-la-auth__profile,
-.iccs-la .iccs-la-auth .iccs-la-auth__out { display: none !important; }
+.iccs-la .iccs-la-auth:not(.signedIn) .iccs-la-auth__profile,
+.iccs-la .iccs-la-auth:not(.signedIn) .iccs-la-auth__out { display: none !important; }
 .iccs-la .iccs-la-auth.signedIn .iccs-la-auth__login { display: none !important; }
-.iccs-la .iccs-la-auth.signedIn .iccs-la-auth__profile { display: inline-flex !important; }
-.iccs-la .iccs-la-auth.signedIn .iccs-la-auth__out { display: inline-flex !important; align-items: center; }
+/* Do not force "display" on what should show: the header CSS hides the account links on mobile until the menu opens. */
+.iccs-la .iccs-la-auth__out { display: inline-flex; align-items: center; }
+@media (max-width: 830px) {
+  .iccs-la #brxe-ihnav0:not(.brx-open) .iccs-la-auth__out { display: none; }
+  .iccs-la #brxe-ihnav0.brx-open .iccs-la-auth__out { order: 2; flex: 0 0 auto; width: auto; align-self: center; padding-inline: 1.2rem; }
+}
 .iccs-la .iccs-la-auth__out {
   font-size: 1.4rem;
   color: inherit;
@@ -18,5 +22,9 @@ html { font-size: 62.5%; }
   padding-inline: 0.4rem;
 }
 
-/* The accessibility button opens UserWay, which the Atlas pages do not load. */
-.iccs-la .iccs-hdr__a11y { display: none !important; }
+/* UserWay (loaded by iccs-la.js): on mobile the header's own button replaces the floating icon, as on the website. */
+@media (max-width: 830px) {
+  .userway_buttons_wrapper { display: none !important; }
+}
+/* Sign-in pages do not load UserWay, so they have no button for it. */
+html.iccs-la-no-userway .iccs-la .iccs-hdr__a11y { display: none !important; }
