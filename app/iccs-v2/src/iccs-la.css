@@ -28,3 +28,6 @@ html { font-size: 62.5%; }
 }
 /* Sign-in pages do not load UserWay, so they have no button for it. */
 html.iccs-la-no-userway .iccs-la .iccs-hdr__a11y { display: none !important; }
+
+/* The footer's "cookie settings" link opens the Complianz banner of the website. The Atlas has no consent banner yet, so the link would do nothing: hide it until it has one. */
+.iccs-la .iccs-ftr__item--slot { display: none !important; }
