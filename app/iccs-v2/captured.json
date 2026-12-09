@@ -1,8 +1,8 @@
 {
- "source": "https://cs-smnh.online",
+ "source": "https://citizen-science.smnh.tau.ac.il",
  "public": "https://citizen-science.smnh.tau.ac.il",
- "preview": true,
- "capturedAt": "2026-12-08T13:20:26.249Z",
+ "preview": false,
+ "capturedAt": "2026-12-09T12:29:08.539Z",
  "langs": {
   "he": {
    "attrs": "class=\"iccs-la rtl wp-theme-bricks wp-child-theme-bricks-child brx-body bricks-is-frontend\" lang=\"he\" dir=\"rtl\" data-iccs-lang=\"he\"",
