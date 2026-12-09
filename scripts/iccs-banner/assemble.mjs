@@ -101,6 +101,8 @@ const banner = `${stamp}
 ${cssLinks}
 ${h.main}
 ${h.alts}
+<script>/* The sign-in (CAS) page has no working jQuery, which the header menu (bricks.min.js) needs. */
+if (!window.jQuery && location.pathname.indexOf('/cas/') === 0) { document.write('<script src="::headerFooterServer::/js/jquery.min.js"><\\/script>'); }</script>
 <script src="iccs-v2/iccs-la.js"></script>
 <script>window.bricksData = ${bricksData()};</script>
 <script src="iccs-v2/js/bricks.min.js"></script>
