@@ -48,6 +48,12 @@ function langLinks(h) {
   return h.replace(/<a href="[^"]*" hreflang="(\w+)"/g, (_, l) => `<a href="?lang=${l}" hreflang="${l}"`);
 }
 
+// The fragments are shown on subdomains (species., records., ...): links relative to the website must point to it.
+const SITE = 'https://citizen-science.smnh.tau.ac.il';
+function siteLinks(h) {
+  return h.replace(/(<a [^>]*?href=")\/(?!\/)/g, `$1${SITE}/`);
+}
+
 function wrap(id, attrs, inner) {
   return `<div id="${id}" ${attrs}>${inner}</div>`;
 }
@@ -57,7 +63,7 @@ function part(name, id) {
   const body = l => {
     let h = cap.langs[l][name === 'header' ? 'hdr' : 'ftr'];
     if (name === 'header') h = auth(h, l);
-    return wrap(id, cap.langs[l].attrs, langLinks(h));
+    return wrap(id, cap.langs[l].attrs, siteLinks(langLinks(h)));
   };
   const main = body('he');
   const alts = langs.filter(l => l !== 'he')
