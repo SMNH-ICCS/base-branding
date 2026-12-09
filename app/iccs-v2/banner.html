@@ -155,6 +155,8 @@
 </li>
 <li id="menu-item-11583" class="menu-item menu-item-type-post_type menu-item-object-page menu-item-11583 bricks-menu-item"><a href="https://citizen-science.smnh.tau.ac.il/contact-us/?lang=ar">تواصلوا معنا</a></li>
 </ul></nav></div></div></li><li class="menu-item"><button id="brxe-ihtgcl" data-script-id="ihtgcl" class="brxe-toggle iccs-hdr__close brx-toggle-div brxa--spin" aria-label="إغلاق القائمة" aria-expanded="false"><span class="brxa-wrap"><span class="brxa-inner"></span></span></button></li></ul></nav></header></div></template>
+<script>/* The sign-in (CAS) page has no working jQuery, which the header menu (bricks.min.js) needs. */
+if (!window.jQuery && location.pathname.indexOf('/cas/') === 0) { document.write('<script src="::headerFooterServer::/js/jquery.min.js"><\/script>'); }</script>
 <script src="iccs-v2/iccs-la.js"></script>
 <script>window.bricksData = {"ajaxUrl":"","restApiUrl":""};</script>
 <script src="iccs-v2/js/bricks.min.js"></script>
